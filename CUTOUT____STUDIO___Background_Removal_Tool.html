@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CUTOUT // STUDIO — Minimalist Background Removal</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans (Calm, Bold Business Header) & JetBrains Mono (Monospace Paragraphs & Controls) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#060608',
+            graphite: {
+              900: '#141519',
+              800: '#1c1d22',
+              700: '#27272a',
+              600: '#3f3f46',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Base Obsidian & Glassmorphism Styling */
+    body {
+      background-color: #060608;
+      color: #fafafa;
+      font-family: 'JetBrains Mono', monospace;
+      overflow-x: clip;
+      background-image: 
+        radial-gradient(circle at 15% 10%, rgba(255, 255, 255, 0.035) 0%, transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(255, 255, 255, 0.025) 0%, transparent 45%);
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Frosted Glass Panel */
+    .glass-panel {
+      background: rgba(20, 21, 25, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .glass-subpanel {
+      background: rgba(28, 29, 34, 0.6);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Dark Graphite Transparency Checkerboard */
+    .checkerboard-dark {
+      background-color: #0b0c0e;
+      background-image: 
+        linear-gradient(45deg, #141519 25%, transparent 25%), 
+        linear-gradient(-45deg, #141519 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #141519 75%), 
+        linear-gradient(-45deg, transparent 75%, #141519 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .checkerboard-light {
+      background-color: #d4d4d8;
+      background-image: 
+        linear-gradient(45deg, #a1a1aa 25%, transparent 25%), 
+        linear-gradient(-45deg, #a1a1aa 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #a1a1aa 75%), 
+        linear-gradient(-45deg, transparent 75%, #a1a1aa 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    /* Custom Minimalist Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #060608;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #e4e4e7;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #060608;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+    }
+
+    /* Subtle Animated Marching Ants / Glow for Sticker Mode */
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.85; }
+      50% { opacity: 1; }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060608;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-white selection:text-black">
+
+  <!-- Top Minimalist Studio Header -->
+  <header class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 pt-6 pb-4">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/[0.08] pb-6">
+      <div class="space-y-2">
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full glass-subpanel text-[11px] tracking-widest uppercase text-zinc-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Client-Side Neural &amp; Pixel Engine // v2.4</span>
+        </div>
+        <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-none">
+          CUTOUT <span class="text-zinc-500 font-light">//</span> STUDIO
+        </h1>
+        <p class="font-mono text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+          Precision local background isolation. Remove backdrops using chroma sampling, automated border-flood detection, or interactive sticker point pinning—zero cloud uploads.
+        </p>
+      </div>
+
+      <!-- Quick Sample Assets & Upload Trigger -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="text-[11px] uppercase tracking-wider text-zinc-500 mr-1 hidden sm:inline">Test Specimens:</span>
+        <button onclick="loadSampleAsset('product')" class="px-3 py-2 rounded-xl glass-subpanel hover:bg-white/[0.08] text-xs text-zinc-300 transition flex items-center gap-1.5 border border-white/[0.08]">
+          <span class="w-2 h-2 rounded-full bg-amber-400/80"></span>
+          <span>01. Studio Object</span>
+        </button>
+        <button onclick="loadSampleAsset('badge')" class="px-3 py-2 rounded-xl glass-subpanel hover:bg-white/[0.08] text-xs text-zinc-300 transition flex items-center gap-1.5 border border-white/[0.08]">
+          <span class="w-2 h-2 rounded-full bg-cyan-400/80"></span>
+          <span>02. Geometric Emblem</span>
+        </button>
+        <button onclick="loadSampleAsset('portrait')" class="px-3 py-2 rounded-xl glass-subpanel hover:bg-white/[0.08] text-xs text-zinc-300 transition flex items-center gap-1.5 border border-white/[0.08]">
+          <span class="w-2 h-2 rounded-full bg-rose-400/80"></span>
+          <span>03. Silhouette Bust</span>
+        </button>
+        <label for="fileInput" class="cursor-pointer px-4 py-2 rounded-xl bg-white text-black hover:bg-zinc-200 font-medium text-xs transition flex items-center gap-2 shadow-lg shadow-white/5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Upload Image</span>
+        </label>
+        <input id="fileInput" type="file" accept="image/*" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    
+    <!-- Left / Primary Persistent Sticky Canvas Viewport (8 cols on lg) -->
+    <section class="lg:col-span-8 sticky top-2 sm:top-4 z-20 flex flex-col gap-2.5 sm:gap-3 bg-[#060608]/85 backdrop-blur-md lg:bg-transparent lg:backdrop-blur-none pb-2 lg:pb-0 rounded-b-3xl">
+      
+      <!-- Top Canvas Utility Bar -->
+      <div class="glass-panel rounded-2xl px-3 sm:px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <!-- Undo & Reset -->
+          <button id="btnUndo" onclick="undoAction()" disabled class="px-3 py-1.5 rounded-xl glass-subpanel hover:bg-white/[0.08] disabled:opacity-35 disabled:pointer-events-none text-xs text-zinc-200 transition flex items-center gap-1.5" title="Undo last operation">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+            </svg>
+            <span>Undo</span>
+          </button>
+
+          <button id="btnReset" onclick="resetImage()" class="px-3 py-1.5 rounded-xl glass-subpanel hover:bg-white/[0.08] text-xs text-zinc-200 transition flex items-center gap-1.5" title="Restore original image">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Reset</span>
+          </button>
+
+          <div class="h-4 w-[1px] bg-white/10 mx-1 hidden sm:block"></div>
+
+          <!-- Hold to Compare Original -->
+          <button id="btnCompare" 
+            onmousedown="startCompare()" onmouseup="stopCompare()" onmouseleave="stopCompare()"
+            ontouchstart="startCompare(event)" ontouchend="stopCompare()"
+            class="px-3 py-1.5 rounded-xl glass-subpanel hover:bg-white/[0.08] active:bg-white active:text-black text-xs text-zinc-200 transition flex items-center gap-1.5 select-none">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <span>Hold Original</span>
+          </button>
+        </div>
+
+      <!-- Main Glassmorphic Stage (Bounded to viewport height so it never clips while sticky) -->
+      <div id="dropZone" class="relative glass-panel rounded-3xl p-2.5 sm:p-5 h-[36vh] min-h-[240px] max-h-[360px] lg:h-[calc(100vh-11.5rem)] lg:min-h-[440px] lg:max-h-[780px] flex items-center justify-center overflow-hidden transition-all duration-200">
+        
+        <!-- Drag & Drop Overlay Highlight -->
+        <div id="dragOverlay" class="pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-3 rounded-2xl border-2 border-dashed border-white/50 bg-black/80 backdrop-blur-md z-30 flex flex-col items-center justify-center gap-2">
+          <svg class="w-10 h-10 text-white animate-bounce" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <p class="font-display font-bold text-lg text-white">Drop Photo Into Studio</p>
+          <p class="text-xs text-zinc-400">PNG, JPG, WEBP supported locally</p>
+        </div>
+
+        <!-- Transparency Stage Wrapper -->
+        <div id="canvasStage" class="relative rounded-2xl overflow-hidden shadow-2xl border border-white/10 checkerboard-dark flex items-center justify-center max-w-full max-h-full">
+          <!-- Main Rendered Image Canvas -->
+          <canvas id="mainCanvas" class="block max-w-full max-h-[calc(36vh-1.5rem)] lg:max-h-[calc(100vh-14.5rem)] w-auto h-auto object-contain cursor-crosshair touch-none"></canvas>
+          
+          <!-- Interactive Overlay Canvas (for Sticker Points, Splines, Brush Cursor, Eyedropper) -->
+          <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+          <!-- Original Comparison Badge -->
+          <div id="compareBadge" class="hidden absolute top-3 left-3 px-3 py-1 rounded-full bg-black/80 border border-white/20 text-[11px] uppercase tracking-wider text-white backdrop-blur-md">
+            Original Source
+          </div>
+
+          <!-- Live Eyedropper Loupe Badge (Visible in Color Select Mode) -->
+          <div id="eyedropperHud" class="hidden pointer-events-none absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-black/80 border border-white/15 backdrop-blur-md flex items-center gap-2.5 text-xs">
+            <span id="hudSwatch" class="w-4 h-4 rounded-md border border-white/30 shadow-inner"></span>
+            <span id="hudRgb" class="text-zinc-200 font-mono text-[11px]">RGB(0, 0, 0)</span>
+          </div>
+        </div>
+
+        <!-- Floating Status Toast -->
+        <div id="statusToast" class="pointer-events-none opacity-0 translate-y-2 transition-all duration-200 absolute bottom-6 right-6 px-3.5 py-2 rounded-xl bg-zinc-900/95 border border-white/15 text-xs text-zinc-200 shadow-xl backdrop-blur-md flex items-center gap-2 z-20">
+          <span class="w-2 h-2 rounded-full bg-white"></span>
+          <span id="statusToastText">Ready</span>
+        </div>
+      </div>
+
+      <!-- Bottom Contextual Hint Bar -->
+      <div class="hidden sm:flex glass-subpanel rounded-2xl px-4 py-3 flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-400">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-white/10 text-white text-[10px] uppercase tracking-wider font-semibold">Tip</span>
+          <span id="modeHintText">Click any background color on the canvas to sample and remove matching tones.</span>
+        </div>
+        <div class="text-[11px] text-zinc-500 font-mono">
+          100% Local Processing • Zero Data Leaves Browser
+        </div>
+      </div>
+    </section>
+
+    <!-- Right / Scrollable Glass Control Dock (4 cols on lg) -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      
+      <!-- Mode Selector Card -->
+      <div class="glass-panel rounded-3xl p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display text-lg font-bold tracking-tight text-white">Removal Mode</h2>
+          <span id="activeModeTag" class="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-zinc-300">01 / CHROMA</span>
+        </div>
+
+        <!-- Three Primary Mode Tabs -->
+        <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-black/50 border border-white/[0.06]">
+          <button id="tab-color" onclick="switchMode('color')" class="mode-tab py-2.5 px-2 rounded-xl text-xs font-medium transition-all flex flex-col items-center gap-1.5 bg-white text-black shadow-md">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+            </svg>
+            <span>Color Select</span>
+          </button>
+
+          <button id="tab-auto" onclick="switchMode('auto')" class="mode-tab py-2.5 px-2 rounded-xl text-xs font-medium transition-all flex flex-col items-center gap-1.5 text-zinc-400 hover:text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <span>Auto-Detect</span>
+          </button>
+
+          <button id="tab-points" onclick="switchMode('points')" class="mode-tab py-2.5 px-2 rounded-xl text-xs font-medium transition-all flex flex-col items-center gap-1.5 text-zinc-400 hover:text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
+            </svg>
+            <span>Add Points</span>
+          </button>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- PANEL 1: COLOR SELECTION (MAGIC WAND / CHROMA KEY)        -->
+        <!-- ========================================================= -->
+        <div id="panel-color" class="mode-panel space-y-5">
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Sample any target color directly from the image to dissolve matching backdrop regions with adjustable tolerance and edge feathering.
+          </p>
+
+          <!-- Sampled Color Readout Box -->
+          <div class="glass-subpanel rounded-2xl p-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div id="selectedColorSwatch" class="w-10 h-10 rounded-xl border border-white/20 shadow-inner bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-400">
+                PICK
+              </div>
+              <div>
+                <div class="text-xs font-medium text-white">Target Chroma</div>
+                <div id="selectedColorHex" class="text-[11px] text-zinc-400 mt-0.5">Click image to sample</div>
+              </div>
+            </div>
+            <button onclick="reapplyLastColorSample()" id="btnReapplyColor" disabled class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30 text-xs text-white transition">
+              Re-Apply
+            </button>
+          </div>
+
+          <!-- Flood Fill vs Global Toggle -->
+          <div class="flex items-center justify-between glass-subpanel rounded-2xl px-3.5 py-2.5">
+            <div>
+              <div class="text-xs text-zinc-200">Contiguous Flood-Fill</div>
+              <div class="text-[10px] text-zinc-500">Only erase connected pixels from click</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="colorContiguous" checked class="sr-only peer" onchange="onColorParamChange()">
+              <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+            </label>
+          </div>
+
+          <!-- Tolerance Slider -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="text-zinc-300">Color Tolerance</span>
+              <span id="valColorTolerance" class="text-white font-semibold">38</span>
+            </div>
+            <input type="range" id="sliderColorTolerance" min="1" max="150" value="38" oninput="onColorParamChange()" />
+          </div>
+
+          <!-- Feathering Slider -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="text-zinc-300">Edge Feathering</span>
+              <span id="valColorFeather" class="text-white font-semibold">12</span>
+            </div>
+            <input type="range" id="sliderColorFeather" min="0" max="60" value="12" oninput="onColorParamChange()" />
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- PANEL 2: AUTO-DETECTION WITH TOLERANCE                    -->
+        <!-- ========================================================= -->
+        <div id="panel-auto" class="mode-panel hidden space-y-5">
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Scans perimeter edge clusters to identify dominant backdrop colors and isolates the central foreground subject automatically.
+          </p>
+
+          <!-- Detected Backdrop Swatches -->
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-zinc-300">Detected Perimeter Swatches</span>
+              <span id="autoCoverageLabel" class="text-[11px] text-emerald-400">Ready</span>
+            </div>
+            <div id="autoSwatchList" class="flex items-center gap-2 min-h-[28px]">
+              <span class="text-[11px] text-zinc-500">Run auto-detect to analyze edges...</span>
+            </div>
+          </div>
+
+          <!-- Auto Tolerance Slider -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="text-zinc-300">Detection Tolerance</span>
+              <span id="valAutoTolerance" class="text-white font-semibold">42</span>
+            </div>
+            <input type="range" id="sliderAutoTolerance" min="5" max="150" value="42" oninput="runAutoDetect(true)" />
+          </div>
+
+          <!-- Auto Edge Smoothing Slider -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="text-zinc-300">Edge Softness</span>
+              <span id="valAutoFeather" class="text-white font-semibold">15</span>
+            </div>
+            <input type="range" id="sliderAutoFeather" min="0" max="60" value="15" oninput="runAutoDetect(true)" />
+          </div>
+
+          <!-- Interior Cleanup Toggle -->
+          <div class="flex items-center justify-between glass-subpanel rounded-2xl px-3.5 py-2.5">
+            <div>
+              <div class="text-xs text-zinc-200">Inner Holes Cleanup</div>
+              <div class="text-[10px] text-zinc-500">Also remove trapped background pockets</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="autoInnerHoles" class="sr-only peer" onchange="runAutoDetect(true)">
+              <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+            </label>
+          </div>
+
+          <button onclick="runAutoDetect(false)" class="w-full py-3 rounded-2xl bg-white text-black hover:bg-zinc-200 font-semibold text-xs transition flex items-center justify-center gap-2 shadow-lg">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Re-Run Auto Detect</span>
+          </button>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- PANEL 3: ADD POINTS (INSTAGRAM STICKER STYLE)             -->
+        <!-- ========================================================= -->
+        <div id="panel-points" class="mode-panel hidden space-y-4">
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Drop pins to trace a glowing Instagram-style sticker contour around your subject, or place <span class="text-emerald-400">+ Keep</span> and <span class="text-rose-400">- Drop</span> region pins.
+          </p>
+
+          <!-- Sub-mode Switcher: Sticker Contour vs Smart (+/-) Pins -->
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/50 border border-white/[0.06]">
+            <button id="subPoint-contour" onclick="setPointSubMode('contour')" class="py-2 px-2 rounded-lg text-[11px] font-medium bg-zinc-800 text-white border border-white/10 transition">
+              Sticker Contour
+            </button>
+            <button id="subPoint-smart" onclick="setPointSubMode('smart')" class="py-2 px-2 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-white transition">
+              Smart Pins (+ / -)
+            </button>
+          </div>
+
+          <!-- Smart Pin Polarity Selector (Visible when Smart Pins active) -->
+          <div id="smartPinPolarityBox" class="hidden grid grid-cols-2 gap-2">
+            <button id="btnPolarityKeep" onclick="setPinPolarity('keep')" class="py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-medium flex items-center justify-center gap-1.5">
+              <span>+ Keep Subject</span>
+            </button>
+            <button id="btnPolarityDrop" onclick="setPinPolarity('drop')" class="py-2 px-3 rounded-xl glass-subpanel border border-white/10 text-zinc-400 text-xs font-medium flex items-center justify-center gap-1.5">
+              <span>- Drop Area</span>
+            </button>
+          </div>
+
+          <!-- Sticker Border Outline Option -->
+          <div class="glass-subpanel rounded-2xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs text-zinc-200">Sticker White Die-Cut Border</div>
+                <div class="text-[10px] text-zinc-500">Adds crisp white outline around cutout</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="stickerBorderToggle" class="sr-only peer" onchange="toggleStickerBorderOption()">
+                <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white"></div>
+              </label>
+            </div>
+
+            <!-- Border Thickness Slider -->
+            <div id="stickerBorderThicknessBox" class="hidden space-y-1.5 pt-1 border-t border-white/[0.06]">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-zinc-400">Die-Cut Border Thickness</span>
+                <span id="valBorderThickness" class="text-white">16px</span>
+              </div>
+              <input type="range" id="sliderBorderThickness" min="4" max="48" value="16" oninput="document.getElementById('valBorderThickness').textContent = this.value + 'px'; renderOverlay();" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-zinc-400">Curve Smoothness / Pin Tolerance</span>
+                <span id="valPointSmooth" class="text-white">55</span>
+              </div>
+              <input type="range" id="sliderPointSmooth" min="10" max="100" value="55" oninput="onPointParamChange()" />
+            </div>
+          </div>
+
+          <!-- Point Actions -->
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="undoLastPoint()" class="py-2 px-3 rounded-xl glass-subpanel hover:bg-white/[0.08] text-xs text-zinc-300 transition">
+              Undo Last Pin
+            </button>
+            <button onclick="clearAllPoints()" class="py-2 px-3 rounded-xl glass-subpanel hover:bg-white/[0.08] text-xs text-zinc-300 transition">
+              Clear Pins (<span id="pointCountBadge">0</span>)
+            </button>
+          </div>
+
+          <button onclick="applyPointsCutout()" class="w-full py-3 rounded-2xl bg-white text-black hover:bg-zinc-200 font-semibold text-xs transition flex items-center justify-center gap-2 shadow-lg">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>Extract Sticker Cutout</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Manual Touch-Up Brush & Export Dock -->
+      <div class="glass-panel rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display text-base font-bold text-white">Touch-Up &amp; Export</h3>
+          <span class="text-[11px] text-zinc-500">PNG-24 ALPHA</span>
+        </div>
+
+        <!-- Quick Manual Erase / Restore Brush Toggle -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnBrushErase" onclick="toggleManualBrush('erase')" class="py-2.5 px-3 rounded-xl glass-subpanel hover:bg-white/[0.08] text-xs text-zinc-300 transition flex items-center justify-center gap-1.5 border border-white/[0.06]">
+            <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span>Erase Brush</span>
+          </button>
+          <button id="btnBrushRestore" onclick="toggleManualBrush('restore')" class="py-2.5 px-3 rounded-xl glass-subpanel hover:bg-white/[0.08] text-xs text-zinc-300 transition flex items-center justify-center gap-1.5 border border-white/[0.06]">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+            <span>Restore Brush</span>
+          </button>
+        </div>
+
+        <!-- Brush Size Slider (Shown when brush active) -->
+        <div id="brushControlsBox" class="hidden glass-subpanel rounded-2xl p-3 space-y-2">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-zinc-300">Brush Diameter</span>
+            <span id="valBrushSize" class="text-white font-semibold">28px</span>
+          </div>
+          <input type="range" id="sliderBrushSize" min="6" max="100" value="28" oninput="document.getElementById('valBrushSize').textContent = this.value + 'px'" />
+        </div>
+
+        <!-- Primary Download PNG Action -->
+        <button onclick="downloadCutoutPng()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-white to-zinc-200 hover:from-zinc-100 hover:to-white text-black font-display font-bold text-sm tracking-tight transition shadow-xl shadow-white/10 flex items-center justify-center gap-2.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Download Transparent PNG</span>
+        </button>
+      </div>
+
+      <!-- Studio Pipeline & Precision Guide (Demonstrates Persistent Preview During Page Scroll) -->
+      <div class="glass-panel rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display text-base font-bold text-white">Studio Pipeline</h3>
+          <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-zinc-300">Architecture</span>
+        </div>
+        <div class="space-y-3 text-xs text-zinc-400 leading-relaxed">
+          <div class="glass-subpanel rounded-2xl p-3 space-y-1">
+            <div class="text-zinc-200 font-medium">01 // Euclidean Chroma Engine</div>
+            <p class="text-[11px] text-zinc-400">Computes 3D RGB vector distances with linear alpha feathering across anti-aliased edges.</p>
+          </div>
+          <div class="glass-subpanel rounded-2xl p-3 space-y-1">
+            <div class="text-zinc-200 font-medium">02 // Perimeter Multi-Seed Flood</div>
+            <p class="text-[11px] text-zinc-400">Quantizes border pixel clusters and propagates inward while preserving enclosed foreground tones.</p>
+          </div>
+          <div class="glass-subpanel rounded-2xl p-3 space-y-1">
+            <div class="text-zinc-200 font-medium">03 // Catmull-Rom Sticker Splines</div>
+            <p class="text-[11px] text-zinc-400">Interpolates C1-continuous closed Bezier curves with optional radial die-cut border dilation.</p>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * CUTOUT // STUDIO
+     * Client-Side HTML5 Canvas Background Removal Engine
+     * Modes:
+     *  1. Color Selection (Chroma Key / Contiguous Flood Fill + Feathering)
+     *  2. Auto-Detection (Perimeter Multi-Seed Sampling + Flood/Global Removal)
+     *  3. Add Points (Instagram Sticker Smooth Closed Spline + Smart +/- Region Pinning)
+     */
+
+    // =========================================================================
+    // STATE & OFFSCREEN CANVASES
+    // =========================================================================
+    const mainCanvas = document.getElementById('mainCanvas');
+    const mainCtx = mainCanvas.getContext('2d', { willReadFrequently: true });
+
+    const overlayCanvas = document.getElementById('overlayCanvas');
+    const overlayCtx = overlayCanvas.getContext('2d');
+
+    // Offscreen canvases to preserve pristine original & base state before live slider previews
+    const originalCanvas = document.createElement('canvas');
+    const originalCtx = originalCanvas.getContext('2d', { willReadFrequently: true });
+
+    const baseStateCanvas = document.createElement('canvas');
+    const baseStateCtx = baseStateCanvas.getContext('2d', { willReadFrequently: true });
+
+    let historyStack = []; // Stores ImageData snapshots for Undo
+    const MAX_HISTORY = 12;
+
+    let currentMode = 'color'; // 'color' | 'auto' | 'points'
+    let manualBrushMode = null; // null | 'erase' | 'restore'
+    let isDrawingBrush = false;
+    let lastBrushPos = null;
+
+    let isDarkCheckerboard = true;
+    let isComparingOriginal = false;
+
+    // Color Selection Mode State
+    let lastColorSample = null; // { x, y, r, g, b }
+
+    // Add Points Mode State
+    let pointSubMode = 'contour'; // 'contour' | 'smart'
+    let currentPinPolarity = 'keep'; // 'keep' | 'drop'
+    let pointsList = []; // Array of { x, y, type: 'keep' | 'drop' } (in image pixel coordinates)
+    let draggedPointIndex = -1;
+    let pointerPosImg = null; // Current pointer in image pixel coordinates
+
+    // =========================================================================
+    // INITIALIZATION & EVENT WIRING
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      setupDragAndDrop();
+      setupCanvasInteractions();
+      // Load default crisp studio specimen immediately so workspace is live
+      loadSampleAsset('product');
+    });
+
+    function showToast(msg) {
+      const toast = document.getElementById('statusToast');
+      const text = document.getElementById('statusToastText');
+      text.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // PROCEDURAL HIGH-CONTRAST SAMPLE SPECIMENS (ZERO CORS ISSUES)
+    // =========================================================================
+    function loadSampleAsset(type) {
+      const w = 900;
+      const h = 680;
+      const temp = document.createElement('canvas');
+      temp.width = w;
+      temp.height = h;
+      const ctx = temp.getContext('2d');
+
+      if (type === 'product') {
+        // Warm studio amber/terracotta backdrop with sleek monochrome architectural object
+        const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+        bgGrad.addColorStop(0, '#d97706');
+        bgGrad.addColorStop(1, '#b45309');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle studio floor shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(w / 2, h * 0.80, 190, 32, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Minimalist Matte Black & Silver Audio Speaker / Obelisk
+        ctx.fillStyle = '#18181b';
+        roundRect(ctx, w / 2 - 125, h * 0.18, 250, 410, 46);
+        ctx.fill();
+
+        // Metallic Rim
+        ctx.strokeStyle = '#e4e4e7';
+        ctx.lineWidth = 6;
+        roundRect(ctx, w / 2 - 125, h * 0.18, 250, 410, 46);
+        ctx.stroke();
+
+        // Woofer Cone
+        const coneGrad = ctx.createRadialGradient(w / 2, h * 0.54, 15, w / 2, h * 0.54, 88);
+        coneGrad.addColorStop(0, '#3f3f46');
+        coneGrad.addColorStop(0.7, '#09090b');
+        coneGrad.addColorStop(1, '#52525b');
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.arc(w / 2, h * 0.54, 88, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Center Dust Cap
+        ctx.fillStyle = '#fafafa';
+        ctx.beginPath();
+        ctx.arc(w / 2, h * 0.54, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tweeter
+        ctx.fillStyle = '#27272a';
+        ctx.beginPath();
+        ctx.arc(w / 2, h * 0.30, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#a1a1aa';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+      } else if (type === 'badge') {
+        // Deep cyan/slate studio backdrop with white & obsidian geometric emblem
+        ctx.fillStyle = '#0e7490';
+        ctx.fillRect(0, 0, w, h);
+
+        // Hexagon Emblem
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+        ctx.fillStyle = '#fafafa';
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const angle = (Math.PI / 3) * i - Math.PI / 6;
+          const r = 210;
+          const x = Math.cos(angle) * r;
+          const y = Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Inner Graphite Ring
+        ctx.fillStyle = '#18181b';
+        ctx.beginPath();
+        ctx.arc(0, 0, 128, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Inner White Core
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(0, -68);
+        ctx.lineTo(62, 46);
+        ctx.lineTo(-62, 46);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+      } else if (type === 'portrait') {
+        // Soft Rose/Coral backdrop with stylized minimalist bust silhouette
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(0, 0, w, h);
+
+        // Shoulders
+        ctx.fillStyle = '#18181b';
+        ctx.beginPath();
+        ctx.arc(w / 2, h * 0.88, 210, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fill();
+
+        // Neck
+        ctx.fillStyle = '#f4f4f5';
+        ctx.fillRect(w / 2 - 36, h * 0.48, 72, 110);
+
+        // Head
+        ctx.fillStyle = '#fafafa';
+        ctx.beginPath();
+        ctx.ellipse(w / 2, h * 0.36, 86, 108, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Minimalist Visor / Glasses
+        ctx.fillStyle = '#09090b';
+        roundRect(ctx, w / 2 - 74, h * 0.33, 148, 34, 12);
+        ctx.fill();
+      }
+
+      loadImageIntoStudio(temp);
+      showToast('Loaded studio specimen');
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    // =========================================================================
+    // FILE UPLOAD & DRAG-AND-DROP
+    // =========================================================================
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleUploadedFile(e.target.files[0]);
+      }
+    });
+
+    function setupDragAndDrop() {
+      const dropZone = document.getElementById('dropZone');
+      const dragOverlay = document.getElementById('dragOverlay');
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragOverlay.classList.remove('opacity-0');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragOverlay.classList.add('opacity-0');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer.files;
+        if (files && files[0]) {
+          handleUploadedFile(files[0]);
+        }
+      });
+    }
+
+    function handleUploadedFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('Please upload a valid image file');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          // Constrain massive 4K+ photos slightly for ultra-responsive 60fps pixel manipulation
+          const MAX_DIM = 1600;
+          let targetW = img.width;
+          let targetH = img.height;
+          if (targetW > MAX_DIM || targetH > MAX_DIM) {
+            const ratio = Math.min(MAX_DIM / targetW, MAX_DIM / targetH);
+            targetW = Math.round(targetW * ratio);
+            targetH = Math.round(targetH * ratio);
+          }
+
+          const temp = document.createElement('canvas');
+          temp.width = targetW;
+          temp.height = targetH;
+          temp.getContext('2d').drawImage(img, 0, 0, targetW, targetH);
+          loadImageIntoStudio(temp);
+          showToast(`Imported ${file.name}`);
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadImageIntoStudio(sourceCanvas) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+
+      [mainCanvas, overlayCanvas, originalCanvas, baseStateCanvas].forEach(c => {
+        c.width = w;
+        c.height = h;
+      });
+
+      originalCtx.clearRect(0, 0, w, h);
+      originalCtx.drawImage(sourceCanvas, 0, 0);
+
+      mainCtx.clearRect(0, 0, w, h);
+      mainCtx.drawImage(sourceCanvas, 0, 0);
+
+      baseStateCtx.clearRect(0, 0, w, h);
+      baseStateCtx.drawImage(sourceCanvas, 0, 0);
+
+      historyStack = [];
+      updateUndoButton();
+
+      lastColorSample = null;
+      document.getElementById('btnReapplyColor').disabled = true;
+      document.getElementById('selectedColorHex').textContent = 'Click image to sample';
+      document.getElementById('selectedColorSwatch').style.backgroundColor = '#27272a';
+      document.getElementById('selectedColorSwatch').textContent = 'PICK';
+
+      pointsList = [];
+      updatePointCountUI();
+      renderOverlay();
+
+      document.getElementById('imageDimensions').textContent = `${w} × ${h} px`;
+
+      if (currentMode === 'auto') {
+        runAutoDetect(false);
+      }
+    }
+
+    // =========================================================================
+    // HISTORY (UNDO / RESET / COMPARE / CHECKERBOARD)
+    // =========================================================================
+    function pushHistorySnapshot() {
+      const snap = mainCtx.getImageData(0, 0, mainCanvas.width, mainCanvas.height);
+      historyStack.push(snap);
+      if (historyStack.length > MAX_HISTORY) {
+        historyStack.shift();
+      }
+      updateUndoButton();
+    }
+
+    function updateUndoButton() {
+      document.getElementById('btnUndo').disabled = historyStack.length === 0;
+    }
+
+    function undoAction() {
+      if (historyStack.length === 0) return;
+      const prev = historyStack.pop();
+      mainCtx.putImageData(prev, 0, 0);
+      baseStateCtx.putImageData(prev, 0, 0);
+      updateUndoButton();
+      showToast('Reverted last step');
+    }
+
+    function resetImage() {
+      if (!originalCanvas.width) return;
+      pushHistorySnapshot();
+      mainCtx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+      mainCtx.drawImage(originalCanvas, 0, 0);
+      baseStateCtx.clearRect(0, 0, baseStateCanvas.width, baseStateCanvas.height);
+      baseStateCtx.drawImage(originalCanvas, 0, 0);
+      pointsList = [];
+      updatePointCountUI();
+      renderOverlay();
+      showToast('Restored original image');
+    }
+
+    function startCompare(e) {
+      if (e) e.preventDefault();
+      if (!originalCanvas.width || isComparingOriginal) return;
+      isComparingOriginal = true;
+      // Store current edited state temporarily in baseStateCanvas
+      baseStateCtx.clearRect(0, 0, baseStateCanvas.width, baseStateCanvas.height);
+      baseStateCtx.drawImage(mainCanvas, 0, 0);
+
+      mainCtx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+      mainCtx.drawImage(originalCanvas, 0, 0);
+      document.getElementById('compareBadge').classList.remove('hidden');
+    }
+
+    function stopCompare() {
+      if (!isComparingOriginal) return;
+      isComparingOriginal = false;
+      mainCtx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+      mainCtx.drawImage(baseStateCanvas, 0, 0);
+      document.getElementById('compareBadge').classList.add('hidden');
+    }
+
+    function toggleCheckerboard() {
+      isDarkCheckerboard = !isDarkCheckerboard;
+      const stage = document.getElementById('canvasStage');
+      const swatch = document.getElementById('gridSwatch');
+      const label = document.getElementById('gridLabel');
+
+      if (isDarkCheckerboard) {
+        stage.classList.remove('checkerboard-light');
+        stage.classList.add('checkerboard-dark');
+        swatch.classList.remove('checkerboard-light');
+        swatch.classList.add('checkerboard-dark');
+        label.textContent = 'Grid: Dark';
+      } else {
+        stage.classList.remove('checkerboard-dark');
+        stage.classList.add('checkerboard-light');
+        swatch.classList.remove('checkerboard-dark');
+        swatch.classList.add('checkerboard-light');
+        label.textContent = 'Grid: Light';
+      }
+    }
+
+    // =========================================================================
+    // MODE SWITCHING
+    // =========================================================================
+    function switchMode(mode) {
+      currentMode = mode;
+
+      // Disable manual brush when switching primary modes
+      if (manualBrushMode) {
+        toggleManualBrush(manualBrushMode);
+      }
+
+      // Update Tab Styles
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-black', 'shadow-md');
+        btn.classList.add('text-zinc-400', 'hover:text-white');
+      });
+      const activeTab = document.getElementById(`tab-${mode}`);
+      activeTab.classList.remove('text-zinc-400', 'hover:text-white');
+      activeTab.classList.add('bg-white', 'text-black', 'shadow-md');
+
+      // Show/Hide Panels
+      document.querySelectorAll('.mode-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${mode}`).classList.remove('hidden');
+
+      const tagMap = {
+        color: '01 / CHROMA',
+        auto: '02 / AUTO-FLOOD',
+        points: '03 / STICKER PINS'
+      };
+      const hintMap = {
+        color: 'Click any background color on the canvas to sample and remove matching tones.',
+        auto: 'Adjust Detection Tolerance and Edge Softness sliders for real-time perimeter extraction.',
+        points: 'Click around your subject to drop sticker anchor points, then extract the cutout.'
+      };
+
+      document.getElementById('activeModeTag').textContent = tagMap[mode];
+      document.getElementById('modeHintText').textContent = hintMap[mode];
+
+      // Toggle Eyedropper HUD visibility
+      const hud = document.getElementById('eyedropperHud');
+      if (mode === 'color') hud.classList.remove('hidden');
+      else hud.classList.add('hidden');
+
+      if (mode === 'auto') {
+        runAutoDetect(false);
+      }
+
+      renderOverlay();
+    }
+
+    // =========================================================================
+    // CANVAS COORDINATE MAPPING & POINTER EVENTS
+    // =========================================================================
+    function getCanvasPixelCoords(clientX, clientY) {
+      const rect = mainCanvas.getBoundingClientRect();
+      const scaleX = mainCanvas.width / rect.width;
+      const scaleY = mainCanvas.height / rect.height;
+      return {
+        x: Math.max(0, Math.min(mainCanvas.width - 1, Math.round((clientX - rect.left) * scaleX))),
+        y: Math.max(0, Math.min(mainCanvas.height - 1, Math.round((clientY - rect.top) * scaleY)))
+      };
+    }
+
+    function setupCanvasInteractions() {
+      const handlePointerDown = (clientX, clientY) => {
+        if (!mainCanvas.width) return;
+        const pt = getCanvasPixelCoords(clientX, clientY);
+        pointerPosImg = pt;
+
+        // 1. Manual Touch-Up Brush takes priority if active
+        if (manualBrushMode) {
+          pushHistorySnapshot();
+          isDrawingBrush = true;
+          lastBrushPos = pt;
+          applyBrushStroke(pt, pt);
+          renderOverlay();
+          return;
+        }
+
+        // 2. Mode-specific interactions
+        if (currentMode === 'color') {
+          sampleAndRemoveColorAt(pt.x, pt.y);
+        } else if (currentMode === 'points') {
+          // Check if grabbing an existing pin to drag
+          const hitRadius = Math.max(14, mainCanvas.width * 0.018);
+          const existingIdx = pointsList.findIndex(p => Math.hypot(p.x - pt.x, p.y - pt.y) <= hitRadius);
+          if (existingIdx !== -1) {
+            draggedPointIndex = existingIdx;
+          } else {
+            const type = pointSubMode === 'contour' ? 'keep' : currentPinPolarity;
+            pointsList.push({ x: pt.x, y: pt.y, type });
+            draggedPointIndex = pointsList.length - 1;
+            updatePointCountUI();
+          }
+          renderOverlay();
+        }
+      };
+
+      const handlePointerMove = (clientX, clientY) => {
+        if (!mainCanvas.width) return;
+        const pt = getCanvasPixelCoords(clientX, clientY);
+        pointerPosImg = pt;
+
+        if (manualBrushMode) {
+          if (isDrawingBrush && lastBrushPos) {
+            applyBrushStroke(lastBrushPos, pt);
+            lastBrushPos = pt;
+          }
+          renderOverlay();
+          return;
+        }
+
+        if (currentMode === 'color') {
+          updateEyedropperHud(pt.x, pt.y);
+        } else if (currentMode === 'points') {
+          if (draggedPointIndex !== -1) {
+            pointsList[draggedPointIndex].x = pt.x;
+            pointsList[draggedPointIndex].y = pt.y;
+          }
+          renderOverlay();
+        }
+      };
+
+      const handlePointerUp = () => {
+        if (isDrawingBrush) {
+          isDrawingBrush = false;
+          lastBrushPos = null;
+          // Sync baseStateCanvas after manual brush edit
+          baseStateCtx.clearRect(0, 0, baseStateCanvas.width, baseStateCanvas.height);
+          baseStateCtx.drawImage(mainCanvas, 0, 0);
+        }
+        draggedPointIndex = -1;
+      };
+
+      // Mouse Events
+      mainCanvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        handlePointerDown(e.clientX, e.clientY);
+      });
+      window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', handlePointerUp);
+
+      mainCanvas.addEventListener('mouseleave', () => {
+        pointerPosImg = null;
+        document.getElementById('eyedropperHud').classList.add('hidden');
+        renderOverlay();
+      });
+
+      mainCanvas.addEventListener('mouseenter', () => {
+        if (currentMode === 'color' && !manualBrushMode) {
+          document.getElementById('eyedropperHud').classList.remove('hidden');
+        }
+      });
+
+      // Touch Events for Mobile/Tablet
+      mainCanvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          e.preventDefault();
+          const t = e.touches[0];
+          handlePointerDown(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+
+      mainCanvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1) {
+          e.preventDefault();
+          const t = e.touches[0];
+          handlePointerMove(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+
+      mainCanvas.addEventListener('touchend', handlePointerUp);
+    }
+
+    // =========================================================================
+    // MODE 1: COLOR SELECTION (CHROMA KEY / CONTIGUOUS FLOOD-FILL)
+    // =========================================================================
+    function updateEyedropperHud(x, y) {
+      const pixel = mainCtx.getImageData(x, y, 1, 1).data;
+      const hud = document.getElementById('eyedropperHud');
+      hud.classList.remove('hidden');
+      document.getElementById('hudSwatch').style.backgroundColor = `rgba(${pixel[0]}, ${pixel[1]}, ${pixel[2]}, ${pixel[3] / 255})`;
+      document.getElementById('hudRgb').textContent = `RGB(${pixel[0]}, ${pixel[1]}, ${pixel[2]})`;
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    function sampleAndRemoveColorAt(x, y) {
+      // Sample from current baseStateCanvas
+      const pixel = mainCtx.getImageData(x, y, 1, 1).data;
+      if (pixel[3] === 0) {
+        showToast('Pixel is already transparent');
+        return;
+      }
+
+      // Snapshot current state into baseStateCanvas so slider drags adjust this specific operation cleanly
+      pushHistorySnapshot();
+      baseStateCtx.clearRect(0, 0, baseStateCanvas.width, baseStateCanvas.height);
+      baseStateCtx.drawImage(mainCanvas, 0, 0);
+
+      lastColorSample = { x, y, r: pixel[0], g: pixel[1], b: pixel[2] };
+
+      const hex = rgbToHex(pixel[0], pixel[1], pixel[2]);
+      const swatch = document.getElementById('selectedColorSwatch');
+      swatch.style.backgroundColor = hex;
+      swatch.textContent = '';
+      document.getElementById('selectedColorHex').textContent = `${hex} • (${pixel[0]}, ${pixel[1]}, ${pixel[2]})`;
+      document.getElementById('btnReapplyColor').disabled = false;
+
+      executeColorRemoval();
+      showToast(`Removed ${hex} region`);
+    }
+
+    function reapplyLastColorSample() {
+      if (!lastColorSample) return;
+      pushHistorySnapshot();
+      baseStateCtx.clearRect(0, 0, baseStateCanvas.width, baseStateCanvas.height);
+      baseStateCtx.drawImage(mainCanvas, 0, 0);
+      executeColorRemoval();
+    }
+
+    function onColorParamChange() {
+      const tol = document.getElementById('sliderColorTolerance').value;
+      const feather = document.getElementById('sliderColorFeather').value;
+      document.getElementById('valColorTolerance').textContent = tol;
+      document.getElementById('valColorFeather').textContent = feather;
+
+      if (lastColorSample && currentMode === 'color') {
+        executeColorRemoval();
+      }
+    }
+
+    function executeColorRemoval() {
+      if (!lastColorSample) return;
+      const w = mainCanvas.width;
+      const h = mainCanvas.height;
+      const tolerance = parseFloat(document.getElementById('sliderColorTolerance').value);
+      const feather = parseFloat(document.getElementById('sliderColorFeather').value);
+      const contiguous = document.getElementById('colorContiguous').checked;
+
+      const srcData = baseStateCtx.getImageData(0, 0, w, h);
+      const data = srcData.data;
+      const { x: startX, y: startY, r: tr, g: tg, b: tb } = lastColorSample;
+
+      const maxDist = tolerance * 1.75;
+      const featherDist = maxDist + feather * 1.6;
+
+      if (contiguous) {
+        // BFS Flood Fill from (startX, startY)
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0;
+        let tail = 0;
+
+        const startIdx = startY * w + startX;
+        visited[startIdx] = 1;
+        queue[tail++] = startIdx;
+
+        while (head < tail) {
+          const idx = queue[head++];
+          const pOffset = idx * 4;
+          const alpha = data[pOffset + 3];
+          if (alpha === 0) continue;
+
+          const dr = data[pOffset] - tr;
+          const dg = data[pOffset + 1] - tg;
+          const db = data[pOffset + 2] - tb;
+          const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+
+          if (dist <= featherDist) {
+            if (dist <= maxDist) {
+              data[pOffset + 3] = 0;
+            } else {
+              // Smooth alpha ramp across feather zone
+              const ratio = (dist - maxDist) / Math.max(1, (featherDist - maxDist));
+              data[pOffset + 3] = Math.min(alpha, Math.round(alpha * ratio));
+            }
+
+            // Expand neighbors if within core tolerance
+            if (dist <= maxDist + feather * 0.6) {
+              const cx = idx % w;
+              const cy = (idx / w) | 0;
+
+              if (cx > 0 && !visited[idx - 1]) { visited[idx - 1] = 1; queue[tail++] = idx - 1; }
+              if (cx < w - 1 && !visited[idx + 1]) { visited[idx + 1] = 1; queue[tail++] = idx + 1; }
+              if (cy > 0 && !visited[idx - w]) { visited[idx - w] = 1; queue[tail++] = idx - w; }
+              if (cy < h - 1 && !visited[idx + w]) { visited[idx + w] = 1; queue[tail++] = idx + w; }
+            }
+          }
+        }
+      } else {
+        // Global Chroma Key across entire canvas
+        for (let i = 0; i < data.length; i += 4) {
+          const alpha = data[i + 3];
+          if (alpha === 0) continue;
+          const dr = data[i] - tr;
+          const dg = data[i + 1] - tg;
+          const db = data[i + 2] - tb;
+          const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+
+          if (dist <= maxDist) {
+            data[i + 3] = 0;
+          } else if (dist <= featherDist) {
+            const ratio = (dist - maxDist) / Math.max(1, (featherDist - maxDist));
+            data[i + 3] = Math.min(alpha, Math.round(alpha * ratio));
+          }
+        }
+      }
+
+      mainCtx.putImageData(srcData, 0, 0);
+    }
+
+    // =========================================================================
+    // MODE 2: AUTO-DETECTION WITH TOLERANCE (PERIMETER CLUSTERING + FLOOD)
+    // =========================================================================
+    function runAutoDetect(isLiveSlider = false) {
+      if (!originalCanvas.width) return;
+
+      const tolerance = parseFloat(document.getElementById('sliderAutoTolerance').value);
+      const feather = parseFloat(document.getElementById('sliderAutoFeather').value);
+      const removeInnerHoles = document.getElementById('autoInnerHoles').checked;
+
+      document.getElementById('valAutoTolerance').textContent = tolerance;
+      document.getElementById('valAutoFeather').textContent = feather;
+
+      if (!isLiveSlider) {
+        pushHistorySnapshot();
+      }
+
+      const w = originalCanvas.width;
+      const h = originalCanvas.height;
+      const srcData = originalCtx.getImageData(0, 0, w, h);
+      const data = srcData.data;
+
+      // 1. Sample perimeter border pixels to cluster dominant background colors
+      const borderSamples = [];
+      const step = Math.max(2, Math.floor(Math.min(w, h) / 60));
+
+      for (let x = 0; x < w; x += step) {
+        borderSamples.push(getPixelRGB(data, w, x, 0));
+        borderSamples.push(getPixelRGB(data, w, x, h - 1));
+      }
+      for (let y = 0; y < h; y += step) {
+        borderSamples.push(getPixelRGB(data, w, 0, y));
+        borderSamples.push(getPixelRGB(data, w, w - 1, y));
+      }
+
+      // Quantize & cluster top 3 border colors
+      const clusters = clusterDominantColors(borderSamples, 3);
+      renderAutoSwatches(clusters);
+
+      const maxDist = tolerance * 1.75;
+      const featherDist = maxDist + feather * 1.6;
+
+      // Helper: minimum Euclidean RGB distance to any dominant border cluster
+      const minClusterDist = (r, g, b) => {
+        let best = 9999;
+        for (let c = 0; c < clusters.length; c++) {
+          const dr = r - clusters[c].r;
+          const dg = g - clusters[c].g;
+          const db = b - clusters[c].b;
+          const d = Math.sqrt(dr * dr + dg * dg + db * db);
+          if (d < best) best = d;
+        }
+        return best;
+      };
+
+      if (removeInnerHoles) {
+        // Global match against perimeter colors
+        for (let i = 0; i < data.length; i += 4) {
+          const d = minClusterDist(data[i], data[i + 1], data[i + 2]);
+          if (d <= maxDist) {
+            data[i + 3] = 0;
+          } else if (d <= featherDist) {
+            const ratio = (d - maxDist) / Math.max(1, (featherDist - maxDist));
+            data[i + 3] = Math.round(255 * ratio);
+          }
+        }
+      } else {
+        // Multi-seed flood-fill inward from all 4 image borders (protects interior subject colors)
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0;
+        let tail = 0;
+
+        const seedPixel = (sx, sy) => {
+          const idx = sy * w + sx;
+          if (visited[idx]) return;
+          const p = idx * 4;
+          if (minClusterDist(data[p], data[p + 1], data[p + 2]) <= featherDist) {
+            visited[idx] = 1;
+            queue[tail++] = idx;
+          }
+        };
+
+        for (let x = 0; x < w; x++) {
+          seedPixel(x, 0);
+          seedPixel(x, h - 1);
+        }
+        for (let y = 0; y < h; y++) {
+          seedPixel(0, y);
+          seedPixel(w - 1, y);
+        }
+
+        while (head < tail) {
+          const idx = queue[head++];
+          const p = idx * 4;
+          const d = minClusterDist(data[p], data[p + 1], data[p + 2]);
+
+          if (d <= maxDist) {
+            data[p + 3] = 0;
+          } else if (d <= featherDist) {
+            const ratio = (d - maxDist) / Math.max(1, (featherDist - maxDist));
+            data[p + 3] = Math.round(255 * ratio);
+          }
+
+          if (d <= maxDist + feather * 0.55) {
+            const cx = idx % w;
+            const cy = (idx / w) | 0;
+            if (cx > 0 && !visited[idx - 1]) { visited[idx - 1] = 1; queue[tail++] = idx - 1; }
+            if (cx < w - 1 && !visited[idx + 1]) { visited[idx + 1] = 1; queue[tail++] = idx + 1; }
+            if (cy > 0 && !visited[idx - w]) { visited[idx - w] = 1; queue[tail++] = idx - w; }
+            if (cy < h - 1 && !visited[idx + w]) { visited[idx + w] = 1; queue[tail++] = idx + w; }
+          }
+        }
+      }
+
+      mainCtx.putImageData(srcData, 0, 0);
+      baseStateCtx.clearRect(0, 0, w, h);
+      baseStateCtx.drawImage(mainCanvas, 0, 0);
+
+      if (!isLiveSlider) {
+        showToast('Auto-detection complete');
+      }
+    }
+
+    function getPixelRGB(data, width, x, y) {
+      const i = (y * width + x) * 4;
+      return { r: data[i], g: data[i + 1], b: data[i + 2] };
+    }
+
+    function clusterDominantColors(samples, maxClusters) {
+      const buckets = new Map();
+      samples.forEach(s => {
+        // Bucket by 24-unit color cube
+        const key = `${Math.round(s.r / 24)}_${Math.round(s.g / 24)}_${Math.round(s.b / 24)}`;
+        if (!buckets.has(key)) {
+          buckets.set(key, { r: 0, g: 0, b: 0, count: 0 });
+        }
+        const entry = buckets.get(key);
+        entry.r += s.r;
+        entry.g += s.g;
+        entry.b += s.b;
+        entry.count++;
+      });
+
+      return Array.from(buckets.values())
+        .sort((a, b) => b.count - a.count)
+        .slice(0, maxClusters)
+        .map(b => ({
+          r: Math.round(b.r / b.count),
+          g: Math.round(b.g / b.count),
+          b: Math.round(b.b / b.count)
+        }));
+    }
+
+    function renderAutoSwatches(clusters) {
+      const container = document.getElementById('autoSwatchList');
+      container.innerHTML = '';
+      clusters.forEach(c => {
+        const hex = rgbToHex(c.r, c.g, c.b);
+        const pill = document.createElement('div');
+        pill.className = 'flex items-center gap-1.5 px-2 py-1 rounded-lg bg-black/50 border border-white/10 text-[10px] text-zinc-300';
+        pill.innerHTML = `<span class="w-3 h-3 rounded-sm border border-white/20" style="background:${hex}"></span><span>${hex}</span>`;
+        container.appendChild(pill);
+      });
+      document.getElementById('autoCoverageLabel').textContent = `${clusters.length} Backdrop Tone${clusters.length > 1 ? 's' : ''}`;
+    }
+
+    // =========================================================================
+    // MODE 3: ADD POINTS (INSTAGRAM STICKER CONTOUR & SMART +/- PINS)
+    // =========================================================================
+    function setPointSubMode(sub) {
+      pointSubMode = sub;
+      const btnContour = document.getElementById('subPoint-contour');
+      const btnSmart = document.getElementById('subPoint-smart');
+      const polarityBox = document.getElementById('smartPinPolarityBox');
+
+      if (sub === 'contour') {
+        btnContour.className = 'py-2 px-2 rounded-lg text-[11px] font-medium bg-zinc-800 text-white border border-white/10 transition';
+        btnSmart.className = 'py-2 px-2 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-white transition';
+        polarityBox.classList.add('hidden');
+      } else {
+        btnSmart.className = 'py-2 px-2 rounded-lg text-[11px] font-medium bg-zinc-800 text-white border border-white/10 transition';
+        btnContour.className = 'py-2 px-2 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-white transition';
+        polarityBox.classList.remove('hidden');
+      }
+      renderOverlay();
+    }
+
+    function setPinPolarity(polarity) {
+      currentPinPolarity = polarity;
+      const btnKeep = document.getElementById('btnPolarityKeep');
+      const btnDrop = document.getElementById('btnPolarityDrop');
+
+      if (polarity === 'keep') {
+        btnKeep.className = 'py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-medium flex items-center justify-center gap-1.5';
+        btnDrop.className = 'py-2 px-3 rounded-xl glass-subpanel border border-white/10 text-zinc-400 text-xs font-medium flex items-center justify-center gap-1.5';
+      } else {
+        btnDrop.className = 'py-2 px-3 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-300 text-xs font-medium flex items-center justify-center gap-1.5';
+        btnKeep.className = 'py-2 px-3 rounded-xl glass-subpanel border border-white/10 text-zinc-400 text-xs font-medium flex items-center justify-center gap-1.5';
+      }
+    }
+
+    function onPointParamChange() {
+      document.getElementById('valPointSmooth').textContent = document.getElementById('sliderPointSmooth').value;
+      renderOverlay();
+    }
+
+    function toggleStickerBorderOption() {
+      const enabled = document.getElementById('stickerBorderToggle').checked;
+      const box = document.getElementById('stickerBorderThicknessBox');
+      if (enabled) box.classList.remove('hidden');
+      else box.classList.add('hidden');
+      renderOverlay();
+    }
+
+    function updatePointCountUI() {
+      document.getElementById('pointCountBadge').textContent = pointsList.length;
+    }
+
+    function undoLastPoint() {
+      if (pointsList.length === 0) return;
+      pointsList.pop();
+      updatePointCountUI();
+      renderOverlay();
+    }
+
+    function clearAllPoints() {
+      pointsList = [];
+      updatePointCountUI();
+      renderOverlay();
+    }
+
+    // Catmull-Rom closed spline path generator for smooth Instagram-sticker curves
+    function traceSmoothClosedSpline(ctx, pts, tension = 0.5) {
+      if (pts.length < 3) return;
+      ctx.beginPath();
+      const n = pts.length;
+      for (let i = 0; i < n; i++) {
+        const p0 = pts[(i - 1 + n) % n];
+        const p1 = pts[i];
+        const p2 = pts[(i + 1) % n];
+        const p3 = pts[(i + 2) % n];
+
+        if (i === 0) ctx.moveTo(p1.x, p1.y);
+
+        const cp1x = p1.x + ((p2.x - p0.x) / 6) * tension * 2;
+        const cp1y = p1.y + ((p2.y - p0.y) / 6) * tension * 2;
+        const cp2x = p2.x - ((p3.x - p1.x) / 6) * tension * 2;
+        const cp2y = p2.y - ((p3.y - p1.y) / 6) * tension * 2;
+
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+      }
+      ctx.closePath();
+    }
+
+    function applyPointsCutout() {
+      if (!originalCanvas.width) return;
+
+      if (pointSubMode === 'contour') {
+        if (pointsList.length < 3) {
+          showToast('Place at least 3 contour points around subject');
+          return;
+        }
+        pushHistorySnapshot();
+
+        const w = originalCanvas.width;
+        const h = originalCanvas.height;
+        const tension = parseFloat(document.getElementById('sliderPointSmooth').value) / 100;
+        const addWhiteStickerBorder = document.getElementById('stickerBorderToggle').checked;
+
+        // Create mask canvas
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = w;
+        maskCanvas.height = h;
+        const mCtx = maskCanvas.getContext('2d');
+
+        // Fill closed spline silhouette
+        traceSmoothClosedSpline(mCtx, pointsList, tension);
+        mCtx.fillStyle = '#ffffff';
+        mCtx.fill();
+
+        // Compose output onto mainCanvas
+        mainCtx.clearRect(0, 0, w, h);
+
+        if (addWhiteStickerBorder) {
+          const uiBorder = parseFloat(document.getElementById('sliderBorderThickness').value);
+          const borderThickness = Math.max(4, Math.round((uiBorder / 800) * Math.max(w, h)));
+          mainCtx.save();
+          traceSmoothClosedSpline(mainCtx, pointsList, tension);
+          mainCtx.lineJoin = 'round';
+          mainCtx.lineCap = 'round';
+          mainCtx.lineWidth = borderThickness * 2;
+          mainCtx.strokeStyle = '#ffffff';
+          mainCtx.stroke();
+          mainCtx.fillStyle = '#ffffff';
+          mainCtx.fill();
+          mainCtx.restore();
+        }
+
+        // Clip subject image inside spline
+        const subjectLayer = document.createElement('canvas');
+        subjectLayer.width = w;
+        subjectLayer.height = h;
+        const sCtx = subjectLayer.getContext('2d');
+        sCtx.drawImage(maskCanvas, 0, 0);
+        sCtx.globalCompositeOperation = 'source-in';
+        sCtx.drawImage(originalCanvas, 0, 0);
+
+        mainCtx.drawImage(subjectLayer, 0, 0);
+
+        baseStateCtx.clearRect(0, 0, w, h);
+        baseStateCtx.drawImage(mainCanvas, 0, 0);
+
+        pointsList = [];
+        updatePointCountUI();
+        renderOverlay();
+        showToast('Sticker cutout extracted');
+
+      } else {
+        // Smart Pins (+ Keep / - Drop) Color-Region Segmentation
+        const keepPins = pointsList.filter(p => p.type === 'keep');
+        const dropPins = pointsList.filter(p => p.type === 'drop');
+
+        if (keepPins.length === 0) {
+          showToast('Place at least one (+ Keep) pin on your subject');
+          return;
+        }
+
+        pushHistorySnapshot();
+
+        const w = originalCanvas.width;
+        const h = originalCanvas.height;
+        const tolerance = parseFloat(document.getElementById('sliderPointSmooth').value) * 1.45;
+        const addWhiteStickerBorder = document.getElementById('stickerBorderToggle').checked;
+
+        const srcData = originalCtx.getImageData(0, 0, w, h);
+        const data = srcData.data;
+
+        const keepColors = keepPins.map(p => getPixelRGB(data, w, p.x, p.y));
+        const dropColors = dropPins.map(p => getPixelRGB(data, w, p.x, p.y));
+
+        // Region grow from each (+ Keep) pin
+        const keepMask = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0;
+        let tail = 0;
+
+        keepPins.forEach(p => {
+          const idx = p.y * w + p.x;
+          if (!keepMask[idx]) {
+            keepMask[idx] = 1;
+            queue[tail++] = idx;
+          }
+        });
+
+        const colorDist = (r1, g1, b1, c2) => {
+          const dr = r1 - c2.r;
+          const dg = g1 - c2.g;
+          const db = b1 - c2.b;
+          return Math.sqrt(dr * dr + dg * dg + db * db);
+        };
+
+        while (head < tail) {
+          const idx = queue[head++];
+          const p = idx * 4;
+          const r = data[p], g = data[p + 1], b = data[p + 2];
+
+          let minKeep = 9999;
+          for (let k = 0; k < keepColors.length; k++) {
+            const d = colorDist(r, g, b, keepColors[k]);
+            if (d < minKeep) minKeep = d;
+          }
+
+          let minDrop = 9999;
+          for (let dIdx = 0; dIdx < dropColors.length; dIdx++) {
+            const d = colorDist(r, g, b, dropColors[dIdx]);
+            if (d < minDrop) minDrop = d;
+          }
+
+          // Keep pixel if it matches a Keep pin within tolerance AND is closer to Keep than Drop
+          const belongsToSubject = (minKeep <= tolerance) && (dropColors.length === 0 || minKeep < minDrop * 0.95);
+
+          if (!belongsToSubject) {
+            keepMask[idx] = 0;
+            continue;
+          }
+
+          const cx = idx % w;
+          const cy = (idx / w) | 0;
+          if (cx > 0 && !keepMask[idx - 1]) { keepMask[idx - 1] = 1; queue[tail++] = idx - 1; }
+          if (cx < w - 1 && !keepMask[idx + 1]) { keepMask[idx + 1] = 1; queue[tail++] = idx + 1; }
+          if (cy > 0 && !keepMask[idx - w]) { keepMask[idx - w] = 1; queue[tail++] = idx - w; }
+          if (cy < h - 1 && !keepMask[idx + w]) { keepMask[idx + w] = 1; queue[tail++] = idx + w; }
+        }
+
+        // Apply mask to alpha channel
+        for (let i = 0; i < w * h; i++) {
+          if (!keepMask[i]) {
+            data[i * 4 + 3] = 0;
+          }
+        }
+
+        const cutoutLayer = document.createElement('canvas');
+        cutoutLayer.width = w;
+        cutoutLayer.height = h;
+        cutoutLayer.getContext('2d').putImageData(srcData, 0, 0);
+
+        mainCtx.clearRect(0, 0, w, h);
+
+        // Optional White Die-Cut Sticker Halo using shadow dilation
+        if (addWhiteStickerBorder) {
+          const uiBorder = parseFloat(document.getElementById('sliderBorderThickness').value);
+          const radius = Math.max(4, Math.round((uiBorder / 800) * Math.max(w, h)));
+          const silhouette = document.createElement('canvas');
+          silhouette.width = w;
+          silhouette.height = h;
+          const silCtx = silhouette.getContext('2d');
+          silCtx.drawImage(cutoutLayer, 0, 0);
+          silCtx.globalCompositeOperation = 'source-in';
+          silCtx.fillStyle = '#ffffff';
+          silCtx.fillRect(0, 0, w, h);
+
+          for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 8) {
+            mainCtx.drawImage(silhouette, Math.cos(angle) * radius, Math.sin(angle) * radius);
+          }
+        }
+
+        mainCtx.drawImage(cutoutLayer, 0, 0);
+
+        baseStateCtx.clearRect(0, 0, w, h);
+        baseStateCtx.drawImage(mainCanvas, 0, 0);
+
+        pointsList = [];
+        updatePointCountUI();
+        renderOverlay();
+        showToast('Smart pin cutout applied');
+      }
+    }
+
+    // =========================================================================
+    // MANUAL TOUCH-UP BRUSH (ERASE / RESTORE)
+    // =========================================================================
+    function toggleManualBrush(mode) {
+      const btnErase = document.getElementById('btnBrushErase');
+      const btnRestore = document.getElementById('btnBrushRestore');
+      const box = document.getElementById('brushControlsBox');
+
+      if (manualBrushMode === mode) {
+        manualBrushMode = null;
+        btnErase.classList.remove('bg-white', 'text-black');
+        btnRestore.classList.remove('bg-white', 'text-black');
+        box.classList.add('hidden');
+      } else {
+        manualBrushMode = mode;
+        btnErase.classList.toggle('bg-white', mode === 'erase');
+        btnErase.classList.toggle('text-black', mode === 'erase');
+        btnRestore.classList.toggle('bg-white', mode === 'restore');
+        btnRestore.classList.toggle('text-black', mode === 'restore');
+        box.classList.remove('hidden');
+        showToast(mode === 'erase' ? 'Erase brush active' : 'Restore brush active');
+      }
+      renderOverlay();
+    }
+
+    function applyBrushStroke(p1, p2) {
+      const w = mainCanvas.width;
+      const h = mainCanvas.height;
+      // Scale brush diameter relative to canvas resolution
+      const uiRadius = parseFloat(document.getElementById('sliderBrushSize').value);
+      const radius = Math.max(4, Math.round((uiRadius / 600) * Math.max(w, h)));
+
+      if (manualBrushMode === 'erase') {
+        mainCtx.save();
+        mainCtx.globalCompositeOperation = 'destination-out';
+        mainCtx.lineCap = 'round';
+        mainCtx.lineJoin = 'round';
+        mainCtx.lineWidth = radius * 2;
+        mainCtx.beginPath();
+        mainCtx.moveTo(p1.x, p1.y);
+        mainCtx.lineTo(p2.x, p2.y);
+        mainCtx.stroke();
+        mainCtx.restore();
+      } else if (manualBrushMode === 'restore') {
+        // Paint from originalCanvas back onto mainCanvas using a stroke mask
+        const strokeMask = document.createElement('canvas');
+        strokeMask.width = w;
+        strokeMask.height = h;
+        const smCtx = strokeMask.getContext('2d');
+        smCtx.lineCap = 'round';
+        smCtx.lineJoin = 'round';
+        smCtx.lineWidth = radius * 2;
+        smCtx.strokeStyle = '#ffffff';
+        smCtx.beginPath();
+        smCtx.moveTo(p1.x, p1.y);
+        smCtx.lineTo(p2.x, p2.y);
+        smCtx.stroke();
+
+        smCtx.globalCompositeOperation = 'source-in';
+        smCtx.drawImage(originalCanvas, 0, 0);
+
+        mainCtx.drawImage(strokeMask, 0, 0);
+      }
+    }
+
+    // =========================================================================
+    // OVERLAY RENDERING (STICKER SPLINE, PINS, BRUSH RING)
+    // =========================================================================
+    function renderOverlay() {
+      const w = overlayCanvas.width;
+      const h = overlayCanvas.height;
+      overlayCtx.clearRect(0, 0, w, h);
+
+      // Draw Manual Brush Reticle
+      if (manualBrushMode && pointerPosImg) {
+        const uiRadius = parseFloat(document.getElementById('sliderBrushSize').value);
+        const radius = Math.max(4, Math.round((uiRadius / 600) * Math.max(w, h)));
+
+        overlayCtx.save();
+        overlayCtx.beginPath();
+        overlayCtx.arc(pointerPosImg.x, pointerPosImg.y, radius, 0, Math.PI * 2);
+        overlayCtx.strokeStyle = manualBrushMode === 'erase' ? '#fb7185' : '#34d399';
+        overlayCtx.lineWidth = Math.max(2, w * 0.0025);
+        overlayCtx.stroke();
+        overlayCtx.restore();
+        return;
+      }
+
+      // Draw Add Points Mode UI
+      if (currentMode === 'points' && pointsList.length > 0) {
+        const scaleFactor = Math.max(1, w / 800);
+
+        if (pointSubMode === 'contour') {
+          const tension = parseFloat(document.getElementById('sliderPointSmooth').value) / 100;
+
+          if (pointsList.length >= 3) {
+            // Glowing Instagram-style Sticker Outline Preview
+            overlayCtx.save();
+            traceSmoothClosedSpline(overlayCtx, pointsList, tension);
+            overlayCtx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+            overlayCtx.fill();
+
+            overlayCtx.shadowColor = 'rgba(255, 255, 255, 0.9)';
+            overlayCtx.shadowBlur = 14 * scaleFactor;
+            overlayCtx.lineWidth = 3.5 * scaleFactor;
+            overlayCtx.strokeStyle = '#ffffff';
+            overlayCtx.stroke();
+            overlayCtx.restore();
+          } else if (pointsList.length === 2) {
+            overlayCtx.save();
+            overlayCtx.beginPath();
+            overlayCtx.moveTo(pointsList[0].x, pointsList[0].y);
+            overlayCtx.lineTo(pointsList[1].x, pointsList[1].y);
+            overlayCtx.lineWidth = 2.5 * scaleFactor;
+            overlayCtx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+            overlayCtx.setLineDash([6 * scaleFactor, 6 * scaleFactor]);
+            overlayCtx.stroke();
+            overlayCtx.restore();
+          }
+        }
+
+        // Render Anchor Pins
+        pointsList.forEach((pt, idx) => {
+          const pinRadius = 8 * scaleFactor;
+          overlayCtx.save();
+          overlayCtx.beginPath();
+          overlayCtx.arc(pt.x, pt.y, pinRadius, 0, Math.PI * 2);
+
+          if (pointSubMode === 'contour') {
+            overlayCtx.fillStyle = idx === 0 ? '#34d399' : '#ffffff';
+          } else {
+            overlayCtx.fillStyle = pt.type === 'keep' ? '#10b981' : '#f43f5e';
+          }
+
+          overlayCtx.shadowColor = 'rgba(0,0,0,0.65)';
+          overlayCtx.shadowBlur = 6 * scaleFactor;
+          overlayCtx.fill();
+
+          overlayCtx.lineWidth = 2.5 * scaleFactor;
+          overlayCtx.strokeStyle = '#09090b';
+          overlayCtx.stroke();
+
+          // Draw + or - symbol inside Smart Pins
+          if (pointSubMode === 'smart') {
+            overlayCtx.fillStyle = '#ffffff';
+            overlayCtx.font = `bold ${Math.round(11 * scaleFactor)}px "JetBrains Mono", monospace`;
+            overlayCtx.textAlign = 'center';
+            overlayCtx.textBaseline = 'middle';
+            overlayCtx.fillText(pt.type === 'keep' ? '+' : '−', pt.x, pt.y + 0.5);
+          }
+
+          overlayCtx.restore();
+        });
+      }
+    }
+
+    // =========================================================================
+    // EXPORT TRANSPARENT PNG
+    // =========================================================================
+    function downloadCutoutPng() {
+      if (!mainCanvas.width) return;
+      const link = document.createElement('a');
+      link.download = 'cutout.png';
+      link.href = mainCanvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Exported cutout.png');
+    }
+  </script>
+</body>
+</html>
